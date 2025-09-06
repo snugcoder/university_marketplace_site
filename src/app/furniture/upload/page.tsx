@@ -16,6 +16,7 @@ import FormControl from '@mui/material/FormControl';
 import { useRouter } from 'next/navigation';
 import { useFormik } from 'formik';
 import * as Yup from 'yup';
+require('dotenv').config()
 
 export default function ListingUpload() {
   const [files, setFiles] = React.useState<File[]>([]);
@@ -47,13 +48,12 @@ export default function ListingUpload() {
       description: '',
       condition: '',
       colors: [],
+      pics: '',
     },
     validationSchema: validationSchema,
     onSubmit: async (values) => {
-      const byteArrays = await convertFilesToByteArray();
       const payload = {
         ...values,
-        pics: byteArrays,
         user_id: session?.user?.id,
       };
 

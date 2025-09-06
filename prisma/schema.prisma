@@ -1,14 +1,31 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
 datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")
 }
 
-generator client {
-  provider = "prisma-client-js"
+model User {
+  id                                   String      @id @default(cuid())
+  name                                 String?
+  email                                String?
+  password                             String?
+  emailVerified                        DateTime?   @db.Timestamp(6)
+  image                                String?
+  createdAt                            DateTime    @default(now()) @db.Timestamp(6)
+  updatedAt                            DateTime    @updatedAt @db.Timestamp(6)
+  bio_                                 String?     @map("bio ")
+  Account                              Account[]
+  Session                              Session[]
+  favorites                            favorites[]
+  messages_messages_recipient_idToUser messages[]  @relation("messages_recipient_idToUser")
+  messages_messages_sender_idToUser    messages[]  @relation("messages_sender_idToUser")
 }
 
 model Account {
-  id                 String    @id @default(cuid())
+  id                 String    @id
   userId             String
   providerType       String
   providerId         String
@@ -17,91 +34,85 @@ model Account {
   accessToken        String?
   accessTokenExpires DateTime?
   createdAt          DateTime  @default(now())
-  updatedAt          DateTime  @updatedAt
-  user               User      @relation(fields: [userId], references: [id])
-
-  @@unique([providerId, providerAccountId])
+  updatedAt          DateTime
+  User               User      @relation(fields: [userId], references: [id])
 }
 
 model Session {
-  id           String   @id @default(cuid())
+  id           String   @id
   userId       String
   expires      DateTime
-  sessionToken String   @unique
-  accessToken  String   @unique
+  sessionToken String
+  accessToken  String
   createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
-  user         User     @relation(fields: [userId], references: [id])
+  updatedAt    DateTime
+  User         User     @relation(fields: [userId], references: [id])
 }
 
-model User {
-  id            String    @id @default(cuid())
-  name          String?
-  email         String?   @unique
-  password      String?
-  emailVerified DateTime?
-  image         String?
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
-  accounts      Account[]
-  sessions      Session[]
-  bio           String?
-  furnitureListings FurnitureListing[]  // Relation to furniture listings
-  businessUsers     BusinessUser[]      // Relation to business users
-  apartmentListings ApartmentListing[]  // Relation to apartment listings
+model apartment_image {
+  id                   Int               @id @default(autoincrement())
+  apartment_listing_id Int
+  image_url            String
+  alt_text             String?
+  created_at           DateTime?         @default(now()) @db.Timestamp(6)
+  apartment_listing    apartment_listing @relation(fields: [apartment_listing_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_apartment")
 }
 
-model FurnitureListing {
-  id          Int     @id @default(autoincrement())
-  user_id     String  // Foreign key reference to User
-  price       Int
-  description String
-  condition   String  @db.VarChar(20)
-  colors      Json?
-  pics        Bytes[]
-  // Foreign key relation to users
-  user        User    @relation(fields: [user_id], references: [id])
-
-  @@map("furniture_listing")
+model apartment_listing {
+  id              Int               @id @default(autoincrement())
+  user_id         String
+  price           Int
+  location        String
+  amenities       String
+  description     String?
+  availability    String
+  policies        String?
+  bedrooms        Int?
+  bathrooms       Int?
+  sold            Boolean           @default(false)
+  apartment_image apartment_image[]
+  favorites       favorites[]
 }
 
-model BusinessUser {
-  id      Int  @id @default(autoincrement())
-  user_id String
-  rating  Int
-
-  // Foreign key relation to users
-  user    User @relation(fields: [user_id], references: [id])
-
-  @@map("business_user")
+model favorites {
+  id                Int               @id @default(autoincrement())
+  user_id           String
+  listing_id        Int
+  listing_type      String
+  apartment_listing apartment_listing @relation(fields: [listing_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_listing_apartment")
+  furniture_listing furniture_listing @relation(fields: [listing_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_listing_furniture")
+  User              User              @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_user")
 }
 
-model ApartmentListing {
-  id          Int      @id @default(autoincrement())
-  user_id     String
-  price       Int
-  location    String
-  amenities   String
-  description String?
-  availability String
-  policies    String?
-  pics        Bytes[]
-  bedrooms    Int?
-  bathrooms   Int?
-
-  // Foreign key relation to users
-  user        User @relation(fields: [user_id], references: [id])
-
-  @@map("apartment_listing")
+model furniture_image {
+  id                   Int               @id @default(autoincrement())
+  furniture_listing_id Int
+  image_url            String
+  alt_text             String?
+  created_at           DateTime?         @default(now()) @db.Timestamp(6)
+  furniture_listing    furniture_listing @relation(fields: [furniture_listing_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_furniture")
 }
 
-model VerificationRequest {
-  id         String   @id @default(cuid())
-  identifier String
-  token      String   @unique
-  expires    DateTime
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
+model furniture_listing {
+  id              Int               @id @default(autoincrement())
+  user_id         String
+  price           Int
+  description     String
+  condition       String            @db.VarChar(20)
+  colors          Json?
+  location        String
+  sold            Boolean           @default(false)
+  favorites       favorites[]
+  furniture_image furniture_image[]
+}
 
-  @@unique([identifier, token])
+model messages {
+  id                               Int      @id @default(autoincrement())
+  sender_id                        String
+  recipient_id                     String
+  message_text                     String
+  timestamp                        DateTime @default(now())
+  conversation_id                  String?
+  User_messages_recipient_idToUser User     @relation("messages_recipient_idToUser", fields: [recipient_id], references: [id], map: "fk_recipient")
+  User_messages_sender_idToUser    User     @relation("messages_sender_idToUser", fields: [sender_id], references: [id], map: "fk_sender")
 }
